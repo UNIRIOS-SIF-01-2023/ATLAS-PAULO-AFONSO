@@ -54,7 +54,7 @@ dados abertos: Overture + OSM (polígonos) · QG/CNEFE (endereços)
         ↓
     ETL em Python (import_data.py → pacote importacao/)
         ↓
-    MariaDB/MySQL (banco de rascunho `ATLAS_STAGE` → banco de produção `ATLAS`)
+    MySQL (banco de rascunho `ATLAS_STAGE` → banco de produção `ATLAS`)
         ↓
     FastAPI
       /api/map/meta · /api/map/overview · /api/tiles/{z}/{x}/{y}.pbf   (mapa)
@@ -113,7 +113,7 @@ Os caminhos lidos pela carga ficam em `importacao/config.py` (`OVERTURE_FILES`, 
 
 ## Como rodar
 
-Pré-requisitos: **Python 3.10 ou superior** (a API usa a sintaxe `str | None`), Node.js, e o `mariadb`/`mariadbd` do sistema já instalados (não precisa rodar o MariaDB como serviço, pois o script sobe uma instância local). Os arquivos de dados brutos devem estar em `data/raw/` (ver acima).
+Pré-requisitos: **Python 3.10 ou superior** (a API usa a sintaxe `str | None`), Node.js e o Doppler CLI (injeta as credenciais do MySQL de produção). Os arquivos de dados brutos devem estar em `data/raw/` (ver acima).
 
 ```bash
 # 1) Ambiente Python (uma vez)
@@ -135,7 +135,6 @@ Ou passo a passo:
 # (opcional, demora vários minutos) baixa a 2ª fonte de polígonos do OSM
 ./.venv/bin/python scripts/fetch_osm_buildings.py
 
-bash scripts/db.sh start            # sobe o MariaDB local (:3307, db atlas_urbano)
 doppler run -- ./.venv/bin/python import_data.py             # importa para o banco de rascunho
 doppler run -- ./.venv/bin/python import_data.py --promover  # idem e, em seguida, copia para produção
 ./.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000 &
@@ -144,17 +143,16 @@ cd frontend && npm run dev -- --port 5173 &
 
 A carga grava primeiro no banco de rascunho (`DB_NAME_STAGE`). Só com `--promover` os dados são copiados para produção (`DB_NAME`), numa única transação: se algo falhar, a produção fica como estava. Sem as variáveis `DB_NAME` e `DB_NAME_STAGE` definidas e diferentes entre si, a carga aborta; por isso o comando usa `doppler run --`.
 
-Abra **http://127.0.0.1:5173/**. Para parar o banco: `bash scripts/db.sh stop`.
+Abra **http://127.0.0.1:5173/**.
 
 **Portas e serviços**
 
 | Serviço | Endereço |
 | --- | --- |
-| MariaDB local | `127.0.0.1:3307` (banco `atlas_urbano`) |
 | Backend FastAPI | `http://127.0.0.1:8000` (docs interativas em `/docs`) |
 | Frontend Vite | `http://127.0.0.1:5173` |
 
-**Logs:** `/tmp/atlas-uvicorn.log` (backend), `/tmp/atlas-vite.log` (frontend) e `.mysql-data/mysql.err` (banco).
+**Logs:** `/tmp/atlas-uvicorn.log` (backend), `/tmp/atlas-vite.log` (frontend).
 
 **Configuração**
 
@@ -172,11 +170,11 @@ Arquitetura em **camadas**, com um módulo de carga em lote separado da aplicaç
 | --- | --- | --- |
 | Coleta | Baixar a 2ª fonte de polígonos (OSM) | Python, API Overpass |
 | Carga (ETL) | Ler, cruzar, normalizar e gravar os dados | Python, Shapely (STRtree), PyMySQL |
-| Persistência | Armazenar geometrias com índice espacial | MariaDB/MySQL (`GEOMETRY` + `SPATIAL INDEX`) |
+| Persistência | Armazenar geometrias com índice espacial | MySQL (`GEOMETRY` + `SPATIAL INDEX`) |
 | Backend | Gerar os tiles vetoriais e as grades do mapa; expor detalhe, busca e agregados em JSON/GeoJSON | FastAPI, Uvicorn, PyMySQL, Shapely 2 + NumPy, mapbox-vector-tile, Pydantic |
 | Frontend | Renderizar o mapa em níveis de detalhe, buscar, filtrar, detalhar e gerar relatório | React 19, Vite, TypeScript, MapLibre GL 6 |
 | Mapa base | Ruas, água e rótulos em volta dos prédios | OpenFreeMap (estilo `dark`, dados do OpenStreetMap), recolorido no cliente |
-| Orquestração | Subir o ambiente local | Scripts Bash (`run.sh`, `db.sh`) |
+| Orquestração | Subir o ambiente local | Script Bash (`run.sh`) |
 | Testes | Validar filtros, contratos, endpoints e a lógica do mapa | pytest, httpx, `node:test` |
 
 **Componentes**
@@ -454,7 +452,7 @@ Suíte em `backend/tests/test_api.py`, em níveis:
 | Contrato | As features geradas passam na validação Pydantic de `schemas.py` |
 | Regra de domínio | `best_type` do ETL (o QG prevalece sobre o Overture) |
 | Endpoints | Com o banco simulado (`monkeypatch`): os filtros chegam à camada de dados, `bbox` inválido devolve 422 e id inexistente devolve 404 |
-| Integração | Contra o MariaDB real; **pulados automaticamente** se o banco estiver fora do ar |
+| Integração | Contra o MySQL real; **pulados automaticamente** se o banco estiver fora do ar |
 | Carga (ETL) | Em `tests/importacao/`: classificação, junção espacial, leitura e recorte, montagem dos registros, gravação do rascunho e promoção. Usam arquivos temporários e um banco simulado, sem MySQL |
 
 ```bash
@@ -551,7 +549,6 @@ Atores: **Cliente** (consulta mapa e relatórios) e **Equipe Mantenedora** (carg
 | **Estado compartilhável na URL** | Câmera (`#mapa=`) e prédio (`?predio=`) no endereço: um link abre o mesmo lugar e a mesma seleção. | |
 | **URL da API por variável de ambiente (`VITE_API_URL`)** | Sem endereço fixo no código do frontend. | |
 | **PDF via `window.print()` + CSS `@media print`** | Gera o relatório sem biblioteca extra nem backend de relatórios. | Pouco controle de layout |
-| **MariaDB local isolado por script** | Reprodutibilidade em ambiente restrito, sem exigir serviço instalado. | Depende de Linux/Bash e do `mariadbd` instalado |
 
 **Recursos 3D:** por padrão, todos os prédios aparecem em 3D a partir do zoom 14, com a câmera inclinada a 45° (até 60°). O botão de prédios nos controles alterna entre todos em 3D e só o selecionado, e a escolha fica salva no navegador. Prédios com `num_pavimentos` usam `pavimentos × 3 m` (dado do Overture); os demais recebem uma altura típica do uso (`ALTURA_PADRAO_POR_TIPO` em `frontend/src/constants.ts`: residencial 4 m, comercial, serviço e agropecuário 5 m, institucional e hospedagem 7 m, religioso 9 m, não identificado 4 m), e o cartão marca essa altura como estimada. O prédio selecionado ganha uma extrusão própria com contorno claro, mesmo com o 3D geral desligado. Endereços sem prédio ficam no plano. O botão 2D/3D (ou botão direito e arrastar) muda a inclinação.
 
@@ -615,9 +612,7 @@ frontend/           React + Vite + TS + MapLibre GL
   src/main.tsx      ponto de entrada React (configura o worker do MapLibre)
   tests/            testes node:test de mapTiles, constants e format
 scripts/
-  db.sh             sobe/para o MariaDB local
-  run.sh            sobe tudo (banco, importação, backend, frontend)
-  mysql-local.cnf   tmpdir do MariaDB (sem /var/tmp no ambiente)
+  run.sh            sobe tudo (importação, backend, frontend)
   fetch_osm_buildings.py   baixa polígonos do OSM (API Overpass) para data/raw/osm/
 import_data.py      ponto de entrada da carga (chama importacao.cli)
 importacao/         carga: Overture + OSM + QG → relação espacial → banco de rascunho → produção

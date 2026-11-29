@@ -385,7 +385,7 @@ def _db_vivo():
         return False
 
 
-@pytest.mark.skipif(not _db_vivo(), reason="MariaDB local fora do ar")
+@pytest.mark.skipif(not _db_vivo(), reason="MySQL fora do ar")
 @pytest.mark.parametrize("z,x,y", [(17, 51619, 68974), (14, 6452, 8621)])
 def test_integracao_tile_contem_todos_footprints_visiveis(z, x, y):
     import math
@@ -413,7 +413,7 @@ def test_integracao_tile_contem_todos_footprints_visiveis(z, x, y):
     assert expected <= actual, f"Footprints ausentes: {sorted(expected - actual)}"
 
 
-@pytest.mark.skipif(not _db_vivo(), reason="MariaDB local fora do ar")
+@pytest.mark.skipif(not _db_vivo(), reason="MySQL fora do ar")
 def test_integracao_geometry_key_igual_no_tile_e_no_detalhe():
     # O mapa isola os endereços do prédio clicado comparando essas chaves.
     tile = db.fetch_building_tile((-38.2265, -9.4035, -38.2220, -9.4000))
@@ -423,7 +423,7 @@ def test_integracao_geometry_key_igual_no_tile_e_no_detalhe():
         assert detail["properties"]["geometry_key"] == feature["properties"]["geometry_key"]
 
 
-@pytest.mark.skipif(not _db_vivo(), reason="MariaDB local fora do ar")
+@pytest.mark.skipif(not _db_vivo(), reason="MySQL fora do ar")
 def test_integracao_bbox_coerente_com_stats():
     bbox = db.parse_bbox("-38.24,-9.41,-38.21,-9.39")
     feats = db.fetch_all_buildings(bbox=bbox, tipo="comercial", light=True)
@@ -487,10 +487,10 @@ def test_fetch_stats_resumo_vazio_nao_divide_por_zero(monkeypatch):
     assert db.fetch_stats()["area_media_m2"] is None
 
 
-@pytest.mark.skipif(not _db_vivo(), reason="MariaDB local fora do ar")
+@pytest.mark.skipif(not _db_vivo(), reason="MySQL fora do ar")
 def test_integracao_resumo_bate_com_edificacoes():
     resumo = db.fetch_stats()
-    # Caixa regional que cobre o município: o globo inteiro volta vazio no MariaDB.
+    # Caixa regional que cobre o município: o globo inteiro volta vazio no banco.
     direto = db.fetch_stats(bbox=(-39, -10, -37, -9))
     assert resumo["total"] == direto["total"]
     assert resumo["by_tipo"] == direto["by_tipo"]
@@ -719,7 +719,7 @@ def test_consultas_quentes_usam_ponto_rotulo_e_from_enxuto(monkeypatch):
     assert "JOIN BAIRROS B" in bairros and "LEFT JOIN BAIRROS" not in bairros
 
 
-@pytest.mark.skipif(not _db_vivo(), reason="MariaDB local fora do ar")
+@pytest.mark.skipif(not _db_vivo(), reason="MySQL fora do ar")
 def test_integracao_centroides_vem_em_lng_lat():
     for p in db.fetch_centroids()[:200]:
         assert -39 < p["x"] < -37 and -10 < p["y"] < -9
@@ -763,7 +763,7 @@ def test_detalhe_lista_todos_os_enderecos_do_predio(monkeypatch):
     assert [e["id"] for e in body["properties"]["enderecos"]] == ["abc", "x"]
 
 
-@pytest.mark.skipif(not _db_vivo(), reason="MariaDB local fora do ar")
+@pytest.mark.skipif(not _db_vivo(), reason="MySQL fora do ar")
 def test_integracao_busca_ignora_acento_e_caixa():
     result = db.search("sao", limit=5)
     assert result["buildings"], "nenhum resultado para 'sao'"
@@ -946,7 +946,7 @@ def test_jwt_expirado_e_de_outro_usuario(monkeypatch):
     ).status_code == 401  # nem chega ao banco
 
 
-@pytest.mark.skipif(not _db_vivo(), reason="MariaDB local fora do ar")
+@pytest.mark.skipif(not _db_vivo(), reason="MySQL fora do ar")
 def test_integracao_cadastro_e_login_reais():
     import uuid
 
