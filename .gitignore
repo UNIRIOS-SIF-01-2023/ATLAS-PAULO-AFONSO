@@ -10,6 +10,7 @@ __pycache__/
 # Dados locais (mesmo assim é um protótipo local)
 .mysql-data/
 data/raw/
+mariadb-data/
 
 # Arquivos de dados fornecidos (não fazem parte do projeto)
 overture-*.zip
@@ -36,3 +37,6 @@ MATEMATICA.md
 .env.*
 frontend/.env
 frontend/.env.*
+
+#Claude
+.claude/
