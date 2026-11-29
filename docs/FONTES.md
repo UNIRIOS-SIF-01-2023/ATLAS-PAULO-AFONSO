@@ -1,6 +1,8 @@
 # Fontes de dados — catálogo verificado
 
-> Todas gratuitas. URLs conferidas em **02/08/2026**. Cada ficha aponta a receita de acesso correspondente em [`RECEITAS.md`](./RECEITAS.md). Glossário de licenças em [`../CONTEXT.md`](../CONTEXT.md).
+> **Estado (29/11/2026):** este documento é o plano do semestre, escrito antes do código. A implementação diverge em ferramentas, fontes, recortes e método. A comparação plano × código está em [README → Plano original e implementação](../README.md#plano-original-e-implementação), e a documentação técnica, no [README](../README.md).
+
+> Todas gratuitas. URLs conferidas em **02/08/2026**. Cada ficha aponta a receita de acesso correspondente em [`RECEITAS.md`](./RECEITAS.md). Glossário de licenças em [`CONTEXT.md`](./CONTEXT.md).
 
 ## Tabela-resumo
 

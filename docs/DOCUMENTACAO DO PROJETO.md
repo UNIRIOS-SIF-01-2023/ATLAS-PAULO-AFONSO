@@ -1,5 +1,7 @@
 # ATLAS URBANO DE PAULO AFONSO — DOCUMENTAÇÃO DO PROJETO
 
+> **Estado (29/11/2026):** este documento é o plano do semestre, escrito antes do código. A implementação diverge em ferramentas, fontes, recortes e método. A comparação plano × código está em [README → Plano original e implementação](../README.md#plano-original-e-implementação), e a documentação técnica, no [README](../README.md).
+
 ---
 
 ## IDEIA INICIAL

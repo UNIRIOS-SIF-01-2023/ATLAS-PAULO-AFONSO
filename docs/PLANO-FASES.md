@@ -1,6 +1,8 @@
 # Plano de fases — um semestre letivo
 
-> Plano de execução do Atlas Urbano de Paulo Afonso para uma equipe de 4 a 8 estudantes, em ~16 semanas (adaptável). As receitas citadas (R01…R22) estão em [`RECEITAS.md`](./RECEITAS.md); as fontes em [`FONTES.md`](./FONTES.md); convenções em [`../CONTEXT.md`](../CONTEXT.md).
+> **Estado (29/11/2026):** este documento é o plano do semestre, escrito antes do código. A implementação diverge em ferramentas, fontes, recortes e método. A comparação plano × código está em [README → Plano original e implementação](../README.md#plano-original-e-implementação), e a documentação técnica, no [README](../README.md).
+
+> Plano de execução do Atlas Urbano de Paulo Afonso para uma equipe de 4 a 8 estudantes, em ~16 semanas (adaptável). As receitas citadas (R01…R22) estão em [`RECEITAS.md`](./RECEITAS.md); as fontes em [`FONTES.md`](./FONTES.md); convenções em [`CONTEXT.md`](./CONTEXT.md).
 
 ## Visão do semestre
 

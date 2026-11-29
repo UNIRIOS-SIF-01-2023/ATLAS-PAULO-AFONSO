@@ -1,6 +1,8 @@
 # Atlas Urbano de Paulo Afonso — concepção
 
-> Documento de concepção do projeto de extensão. Vocabulário e convenções em [`../CONTEXT.md`](../CONTEXT.md); plano do semestre em [`PLANO-FASES.md`](./PLANO-FASES.md); fontes em [`FONTES.md`](./FONTES.md); comandos em [`RECEITAS.md`](./RECEITAS.md).
+> **Estado (29/11/2026):** este documento é o plano do semestre, escrito antes do código. A implementação diverge em ferramentas, fontes, recortes e método. A comparação plano × código está em [README → Plano original e implementação](../README.md#plano-original-e-implementação), e a documentação técnica, no [README](../README.md).
+
+> Documento de concepção do projeto de extensão. Vocabulário e convenções em [`CONTEXT.md`](./CONTEXT.md); plano do semestre em [`PLANO-FASES.md`](./PLANO-FASES.md); fontes em [`FONTES.md`](./FONTES.md); comandos em [`RECEITAS.md`](./RECEITAS.md).
 
 ## 1. Resumo
 

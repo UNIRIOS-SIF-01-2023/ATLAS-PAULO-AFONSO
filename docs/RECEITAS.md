@@ -1,5 +1,7 @@
 # Receitas — cookbook de comandos
 
+> **Estado (29/11/2026):** este documento é o plano do semestre, escrito antes do código. A implementação diverge em ferramentas, fontes, recortes e método. A comparação plano × código está em [README → Plano original e implementação](../README.md#plano-original-e-implementação), e a documentação técnica, no [README](../README.md).
+
 > Cada receita tem: **objetivo → pré-requisitos → passos → saída esperada → erros comuns**. As fases do [`PLANO-FASES.md`](./PLANO-FASES.md) citam as receitas pelo número. URLs completas e licenças em [`FONTES.md`](./FONTES.md).
 >
 > ⚠️ **Sobre bboxes**: os valores `-38.35,-9.55,-38.05,-9.30` usados nos exemplos são **aproximados** (núcleo urbano). Extraia o bbox real do limite municipal (R10): clique direito na camada `limite_municipal` → Propriedades → Informação → Extensão.

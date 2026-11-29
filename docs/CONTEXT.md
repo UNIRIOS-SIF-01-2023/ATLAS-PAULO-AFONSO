@@ -1,8 +1,10 @@
 # Atlas Urbano de Paulo Afonso
 
+> **Estado (29/11/2026):** este documento é o plano do semestre, escrito antes do código. A implementação diverge em ferramentas, fontes, recortes e método. A comparação plano × código está em [README → Plano original e implementação](../README.md#plano-original-e-implementação), e a documentação técnica, no [README](../README.md).
+
 Projeto de **extensão universitária** que constrói, em um semestre, o inventário aberto de **edificações, endereços e estatísticas territoriais** de Paulo Afonso/BA — usando exclusivamente dados públicos e ferramentas gratuitas.
 
-> Este arquivo reúne o glossário e as convenções da equipe. A concepção completa está em [`docs/CONCEPCAO.md`](./docs/CONCEPCAO.md); o plano do semestre em [`docs/PLANO-FASES.md`](./docs/PLANO-FASES.md); as fontes de dados em [`docs/FONTES.md`](./docs/FONTES.md); os comandos prontos em [`docs/RECEITAS.md`](./docs/RECEITAS.md).
+> Este arquivo reúne o glossário e as convenções da equipe. A concepção completa está em [`CONCEPCAO.md`](./CONCEPCAO.md); o plano do semestre em [`PLANO-FASES.md`](./PLANO-FASES.md); as fontes de dados em [`FONTES.md`](./FONTES.md); os comandos prontos em [`RECEITAS.md`](./RECEITAS.md).
 
 ## Identificação
 
