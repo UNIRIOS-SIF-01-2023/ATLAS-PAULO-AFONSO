@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { corDoTipo, FONTE_PONTO, rotuloDoTipo, type Theme } from '../constants';
 import { formatArea, formatNumber, titleCase } from '../format';
 import { Icon } from './Icon';
@@ -35,9 +36,10 @@ interface Props {
   onCopy: (text: string, label: string) => void;
 }
 
-export function BuildingCard({ building, previewTipo, center, heightM, heightEstimated, theme = 'dark', ...actions }: Props) {
+export const BuildingCard = memo(function BuildingCard({ building, previewTipo, center, heightM, heightEstimated, theme = 'dark', ...actions }: Props) {
   const tipo = building?.tipo ?? previewTipo ?? 'desconhecido';
-  const title = titleCase(building?.estabelecimento || building?.endereco) || (building ? 'Edificação sem endereço' : 'Carregando…');
+  const tipoColor = corDoTipo(tipo, theme);
+  const title = titleCase(building?.estabelecimento || building?.endereco) || 'Edificação sem endereço';
   const subtitle = building?.estabelecimento ? titleCase(building.endereco) : null;
   const semPredio = building?.fonte === FONTE_PONTO;
   const outros = (building?.enderecos ?? []).filter((e) => e.id !== building?.id);
@@ -46,12 +48,12 @@ export function BuildingCard({ building, previewTipo, center, heightM, heightEst
     : null;
 
   return (
-    <article className="building" aria-busy={!building}>
+    <article className="building" style={{ ['--tipo' as string]: tipoColor }} aria-busy={!building}>
       <header className="card-head">
         <button type="button" className="icon-button" aria-label="Voltar" onClick={actions.onClose}>
           <Icon name="back" size={18} />
         </button>
-        <span className="tipo-pill" style={{ ['--tipo' as string]: corDoTipo(tipo, theme) }}>
+        <span className="tipo-pill" style={{ ['--tipo' as string]: tipoColor }}>
           <span className="swatch" />
           {rotuloDoTipo(tipo)}
         </span>
@@ -60,12 +62,26 @@ export function BuildingCard({ building, previewTipo, center, heightM, heightEst
         </button>
       </header>
 
-      <h2 className="building-title">{title}</h2>
-      {subtitle && <p className="building-sub">{subtitle}</p>}
-      <p className="building-sub muted">{building ? titleCase(building.bairro) || 'Bairro não informado' : ' '}</p>
-
-      {building && (
+      {!building ? (
         <>
+          <div className="skeleton skeleton-line title" aria-hidden="true" />
+          <div className="skeleton skeleton-line sub" aria-hidden="true" />
+          <dl className="facts" aria-hidden="true">
+            <div className="skeleton skeleton-tile" />
+            <div className="skeleton skeleton-tile" />
+            <div className="skeleton skeleton-tile" />
+          </dl>
+          <div className="actions" aria-hidden="true">
+            <span className="skeleton skeleton-pill" />
+            <span className="skeleton skeleton-pill" />
+          </div>
+        </>
+      ) : (
+        <>
+          <h2 className="building-title">{title}</h2>
+          {subtitle && <p className="building-sub">{subtitle}</p>}
+          <p className="building-sub muted">{titleCase(building.bairro) || 'Bairro não informado'}</p>
+
           <dl className="facts">
             <div>
               <dt>Área</dt>
@@ -78,11 +94,14 @@ export function BuildingCard({ building, previewTipo, center, heightM, heightEst
             <div>
               <dt>Altura {heightEstimated ? 'est.' : ''}</dt>
               <dd>{formatNumber(heightM)} m</dd>
+              <span className="height-meter" aria-hidden="true">
+                <span style={{ width: `${Math.min(100, Math.max(8, (heightM / 30) * 100))}%` }} />
+              </span>
             </div>
           </dl>
 
           <div className="actions">
-            <button type="button" className="glass-button" onClick={actions.onCenter}>
+            <button type="button" className="glass-button primary" onClick={actions.onCenter}>
               <Icon name="locate" size={16} /> Centralizar
             </button>
             {building.endereco && (
@@ -90,8 +109,17 @@ export function BuildingCard({ building, previewTipo, center, heightM, heightEst
                 <Icon name="copy" size={16} /> Copiar
               </button>
             )}
+            <button
+              type="button"
+              className="glass-button icon-only"
+              aria-label="Compartilhar link do prédio"
+              title="Compartilhar link"
+              onClick={() => actions.onCopy(window.location.href, 'Link copiado')}
+            >
+              <Icon name="share" size={16} />
+            </button>
             {osmUrl && (
-              <a className="glass-button" href={osmUrl} target="_blank" rel="noreferrer">
+              <a className="glass-button compact" href={osmUrl} target="_blank" rel="noreferrer">
                 <Icon name="external" size={16} /> OSM
               </a>
             )}
@@ -124,4 +152,4 @@ export function BuildingCard({ building, previewTipo, center, heightM, heightEst
       )}
     </article>
   );
-}
+});

@@ -79,6 +79,10 @@ export function buildingTileUrl(apiUrl: string, version: string) {
   return `${apiUrl}/api/tiles/{z}/{x}/{y}.pbf?v=${encodeURIComponent(version)}`;
 }
 
+export function allBuildingsUrl(apiUrl: string, version: string) {
+  return `${apiUrl}/api/map/buildings?v=${encodeURIComponent(version)}`;
+}
+
 export function overviewUrl(apiUrl: string, version: string, level: number) {
   return `${apiUrl}/api/map/overview?level=${level}&v=${encodeURIComponent(version)}`;
 }

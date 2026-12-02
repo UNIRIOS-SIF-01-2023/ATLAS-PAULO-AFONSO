@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  allBuildingsUrl,
   buildingTileUrl,
   countFootprints,
   countOverviewCells,
@@ -21,6 +22,10 @@ test('tile and overview URLs carry the data version so a reimport busts the brow
   assert.equal(
     buildingTileUrl('http://localhost:8000', '1792107942'),
     'http://localhost:8000/api/tiles/{z}/{x}/{y}.pbf?v=1792107942',
+  );
+  assert.equal(
+    allBuildingsUrl('http://localhost:8000', '1792107942 a'),
+    'http://localhost:8000/api/map/buildings?v=1792107942%20a',
   );
   assert.equal(
     overviewUrl('http://localhost:8000', 'a b', 2),

@@ -209,7 +209,8 @@ def fetch_all_buildings(bbox=None, bairros=None, tipo=None, fonte=None,
         if after_id is not None:
             where += (" AND " if where else "WHERE ") + "E.ID > %s"
             params.append(int(after_id))
-        sql = f"SELECT {fields} {FROM_EDIFICACOES} {where} ORDER BY E.ID"
+        from_clause = FROM_EDIFICACOES_FONTE if light and not bairros else FROM_EDIFICACOES
+        sql = f"SELECT {fields} {from_clause} {where} ORDER BY E.ID"
         if limit is not None:
             sql += " LIMIT %s"
             params.append(int(limit))

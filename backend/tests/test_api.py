@@ -541,6 +541,7 @@ def map_api(monkeypatch):
     ])
     monkeypatch.setattr(main, "_version_memo", {"checked": 0.0, "version": None})
     monkeypatch.setattr(main, "_overview_memo", {})
+    monkeypatch.setattr(main, "_buildings_memo", {})
     monkeypatch.setattr(main, "_warmed_versions", set())
     monkeypatch.setattr(main, "VERSION_TTL_S", -1)
     monkeypatch.setattr(main, "tile_cache", TileCache())
@@ -591,6 +592,46 @@ def test_overview_serve_cada_nivel_de_detalhe(map_api):
         ring = client.get(f"/api/map/overview?level={level}").json()["features"][0]["geometry"]["coordinates"][0]
         assert ring[1][0] - ring[0][0] == pytest.approx(cell_deg)
     assert client.get(f"/api/map/overview?level={len(LEVEL_CELL_DEG)}").status_code == 422
+
+
+def test_map_buildings_snapshot_usa_memo_e_cache_por_versao(monkeypatch, map_api):
+    from backend import main
+
+    client, state = map_api
+    calls = []
+
+    def fake_fetch(**kwargs):
+        calls.append(kwargs)
+        return [{
+            "type": "Feature",
+            "id": "b1",
+            "geometry": {"type": "Polygon", "coordinates": [[[-38.22, -9.40], [-38.21, -9.40], [-38.21, -9.39], [-38.22, -9.39], [-38.22, -9.40]]]},
+            "properties": {"id": "b1", "tipo": "residencial", "fonte": "Google", "num_pavimentos": 2, "geometry_key": "k1"},
+        }]
+
+    monkeypatch.setattr(main.db, "fetch_all_buildings", fake_fetch)
+    v1 = f"100-{main.MAP_FORMAT}"
+    first = client.get(f"/api/map/buildings?v={v1}")
+    second = client.get(f"/api/map/buildings?v={v1}")
+    assert first.status_code == second.status_code == 200
+    assert len(calls) == 1
+    assert calls[0] == {"light": True}
+    assert "immutable" in first.headers["cache-control"]
+    body = first.json()
+    assert body["type"] == "FeatureCollection"
+    assert body["features"][0]["properties"]["tipo"] == "residencial"
+
+    stale = client.get("/api/map/buildings?v=antiga")
+    assert stale.status_code == 200
+    assert stale.headers["cache-control"] == "no-cache"
+    assert len(calls) == 1
+
+    state["version"] = "200"
+    v2 = f"200-{main.MAP_FORMAT}"
+    refreshed = client.get(f"/api/map/buildings?v={v2}")
+    assert refreshed.status_code == 200
+    assert "immutable" in refreshed.headers["cache-control"]
+    assert len(calls) == 2
 
 
 def test_tile_separa_cache_por_versao_dos_dados(monkeypatch, map_api):

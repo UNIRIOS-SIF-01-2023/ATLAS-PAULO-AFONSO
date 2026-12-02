@@ -1,7 +1,7 @@
-import { forwardRef, useEffect, useId, useState, type KeyboardEvent } from 'react';
-import { corDoTipo, rotuloDoTipo } from '../constants';
+import { forwardRef, memo, startTransition, useEffect, useId, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { corDoTipo, rotuloDoTipo, type Theme } from '../constants';
+import { getSearchResults, peekSearchResults } from '../dataCache';
 import { titleCase } from '../format';
-import { authHeaders } from '../session';
 import { Icon } from './Icon';
 
 export interface SearchBuilding {
@@ -27,13 +27,14 @@ export type SearchPick =
 
 interface Props {
   apiUrl: string;
+  theme?: Theme;
   onPick: (pick: SearchPick) => void;
   onFocusChange?: (focused: boolean) => void;
 }
 
 const DEBOUNCE_MS = 200;
 
-export const SearchBox = forwardRef<HTMLInputElement, Props>(function SearchBox({ apiUrl, onPick, onFocusChange }, ref) {
+export const SearchBox = memo(forwardRef<HTMLInputElement, Props>(function SearchBox({ apiUrl, theme = 'dark', onPick, onFocusChange }, ref) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{ query: string; buildings: SearchBuilding[]; bairros: SearchBairro[] } | null>(null);
   const [failedQuery, setFailedQuery] = useState<string | null>(null);
@@ -43,23 +44,29 @@ export const SearchBox = forwardRef<HTMLInputElement, Props>(function SearchBox(
   const trimmed = query.trim();
   useEffect(() => {
     if (trimmed.length < 2) return;
+    const cached = peekSearchResults(apiUrl, trimmed);
+    if (cached) {
+      startTransition(() => {
+        setResults({ query: trimmed, buildings: cached.buildings ?? [], bairros: cached.bairros ?? [] });
+        setFailedQuery(null);
+        setActive(0);
+      });
+      return;
+    }
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      fetch(`${apiUrl}/api/search?${new URLSearchParams({ q: trimmed, limit: '8' })}`, {
-        signal: controller.signal,
-        headers: { ...authHeaders() },
-      })
-        .then((response) => {
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          return response.json();
-        })
+      getSearchResults(apiUrl, trimmed, controller.signal)
         .then((data) => {
-          setResults({ query: trimmed, buildings: data.buildings ?? [], bairros: data.bairros ?? [] });
-          setFailedQuery(null);
-          setActive(0);
+          startTransition(() => {
+            setResults({ query: trimmed, buildings: data.buildings ?? [], bairros: data.bairros ?? [] });
+            setFailedQuery(null);
+            setActive(0);
+          });
         })
         .catch((err) => {
-          if (!controller.signal.aborted) setFailedQuery(trimmed);
+          if (!controller.signal.aborted) {
+            startTransition(() => setFailedQuery(trimmed));
+          }
           void err;
         });
     }, DEBOUNCE_MS);
@@ -138,8 +145,18 @@ export const SearchBox = forwardRef<HTMLInputElement, Props>(function SearchBox(
 
       {open && (
         <div className="search-results" id={listId} role="listbox" aria-label="Resultados da busca">
-          {failedQuery === trimmed && <p className="muted pad">Não foi possível buscar agora.</p>}
-          {current && picks.length === 0 && <p className="muted pad">Nada encontrado para “{trimmed}”.</p>}
+          {failedQuery === trimmed && (
+            <p className="search-empty">
+              <Icon name="alert" size={15} />
+              <span>Não foi possível buscar agora.</span>
+            </p>
+          )}
+          {current && picks.length === 0 && (
+            <p className="search-empty">
+              <Icon name="search" size={15} />
+              <span>Nada encontrado para “{trimmed}”.</span>
+            </p>
+          )}
           {current && current.bairros.length > 0 && <h3 className="section-label">Bairros</h3>}
           {picks.map((choice, index) => {
             const isFirstBuilding = choice.kind === 'building' && index === current!.bairros.length;
@@ -152,6 +169,7 @@ export const SearchBox = forwardRef<HTMLInputElement, Props>(function SearchBox(
                   role="option"
                   aria-selected={index === active}
                   className={`result-row${index === active ? ' active' : ''}`}
+                  style={{ '--row-i': Math.min(index, 8) } as CSSProperties}
                   onMouseEnter={() => setActive(index)}
                   // mousedown: o clique chega antes de o campo perder o foco.
                   onMouseDown={(event) => {
@@ -169,7 +187,7 @@ export const SearchBox = forwardRef<HTMLInputElement, Props>(function SearchBox(
                     </>
                   ) : (
                     <>
-                      <span className="result-icon" style={{ color: corDoTipo(choice.item.tipo) }}><Icon name="pin" size={16} /></span>
+                      <span className="result-icon" style={{ color: corDoTipo(choice.item.tipo, theme) }}><Icon name="pin" size={16} /></span>
                       <span className="result-text">
                         <strong>{titleCase(choice.item.estabelecimento || choice.item.endereco)}</strong>
                         <span className="muted">
@@ -187,4 +205,4 @@ export const SearchBox = forwardRef<HTMLInputElement, Props>(function SearchBox(
       )}
     </div>
   );
-});
+}));

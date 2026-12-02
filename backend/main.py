@@ -30,12 +30,15 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if "PYTEST_CURRENT_TEST" not in os.environ:
+        snapshot_executor.submit(_warm_startup_snapshot)
     yield
 
 
 app = FastAPI(title="Atlas Urbano", version="0.1.0", lifespan=lifespan)
 tile_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="map-tiles")
 warmup_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="tile-warmup")
+snapshot_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="map-snapshot")
 # A chave inclui a versão dos dados: uma reimportação gera chaves novas e as
 # antigas saem pelo LRU. Comprimidos, cabem bem mais blocos no mesmo espaço.
 tile_cache = TileCache(max_bytes=128 * 1024 * 1024, max_items=4096, ttl=24 * 3600)
@@ -83,6 +86,8 @@ _version_lock = Lock()
 _version_memo = {"checked": 0.0, "version": None}
 _overview_lock = Lock()
 _overview_memo = {}
+_buildings_lock = Lock()
+_buildings_memo = {}
 _warmed_versions = set()
 
 
@@ -111,6 +116,26 @@ def _overview_for(version):
                 cells=[f["geometry"]["coordinates"][0][0] for f in finest],
             )
         return _overview_memo
+
+
+def _buildings_geojson_for(version: str) -> bytes:
+    """Snapshot leve e pré-comprimido de todos os polígonos por versão."""
+    with _buildings_lock:
+        if _buildings_memo.get("version") != version:
+            features = db.fetch_all_buildings(light=True)
+            raw = json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")).encode()
+            _buildings_memo.update(version=version, gzip=gzip.compress(raw, compresslevel=6))
+        return _buildings_memo["gzip"]
+
+
+def _warm_startup_snapshot():
+    """Pré-carrega versão, grade e GeoJSON completo em RAM antes do primeiro acesso."""
+    try:
+        version = current_version()
+        _overview_for(version)
+        _buildings_geojson_for(version)
+    except Exception:
+        logger.exception("falha ao pré-aquecer snapshot inicial do mapa")
 
 
 def _tiles_with_buildings(cells, z):
@@ -168,6 +193,30 @@ def map_overview(
         content=overview["bodies"][level],
         media_type="application/geo+json",
         headers={"Cache-Control": IMMUTABLE if v == version else "no-cache"},
+    )
+
+
+@app.get("/api/map/buildings")
+async def map_buildings(
+    request: Request,
+    v: str | None = None,
+    usuario: dict = Depends(auth.get_current_user),
+):
+    """Dataset vetorial completo pré-comprimido para carga única no MapLibre Worker."""
+    version = await asyncio.to_thread(current_version)
+    body = await asyncio.to_thread(_buildings_geojson_for, version)
+    headers = {
+        "Cache-Control": IMMUTABLE if v == version else "no-cache",
+        "Vary": "Accept-Encoding",
+    }
+    if "gzip" in request.headers.get("accept-encoding", ""):
+        headers["Content-Encoding"] = "gzip"
+    else:
+        body = gzip.decompress(body)
+    return Response(
+        content=body,
+        media_type="application/geo+json",
+        headers=headers,
     )
 
 
